@@ -27,3 +27,5 @@
 [Статистична перевірка витрат і надійності](results/inference/README.md)
 
 [Чутливість до розподілів тривалості операцій](results/distributions/README.md)
+
+[Рисунки до монографії та підписи](results/monograph/README.md)
