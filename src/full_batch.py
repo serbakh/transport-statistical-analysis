@@ -16,6 +16,43 @@ CTX = KEY[3:]
 ID = ["budget", "split", "plan", "margin", *CTX]
 
 
+def select(data, grid, train, budget, split, cost_from_physical, jobs=8):
+    """Спільне правило відбору для базового та змінених законів розподілу."""
+    from src.static_contract_study import TARGETS
+    # Спільна багатовихідна регресія для обох норм. Масштабування фізичних
+    # показників виконуємо за навчальними даними. Тарифи до ознак не входять.
+    scaler = StandardScaler().fit(data[TARGETS])
+    args = dict(n_estimators=300, random_state=42, n_jobs=jobs)
+    reg = RandomForestRegressor(**args).fit(data[KEY], scaler.transform(data[TARGETS]))
+    pred = pd.DataFrame(np.maximum(0, scaler.inverse_transform(reg.predict(grid))), columns=TARGETS)
+    del reg
+    rf = grid.assign(cost_est=cost_from_physical(pred), tons=pred.minimum_full_day_tons,
+                     unseen=~grid.index.isin(train.index))
+    # Прямий відбір має доступ лише до тих самих навчальних прогонів.
+    # Вартість і мінімум добового тоннажу усереднюємо за десятьма повторами.
+    direct = data.groupby(KEY, as_index=False).agg(
+        cost_est=("cost_uah", "mean"), tons=("minimum_full_day_tons", "mean"),
+        worst=("minimum_full_day_tons", "min")).assign(unseen=False)
+    rows = []
+    for plan in (4000, 3000):
+        # Для додаткового плану 3000 т перераховуємо мітки за фактичним
+        # мінімумом серед повних діб. Запас застосовуємо лише до регресії.
+        clf = RandomForestClassifier(**args, class_weight="balanced")
+        clf.fit(data[KEY], data.minimum_full_day_tons >= plan)
+        allowed = clf.predict(grid)
+        del clf
+        for method, pool in [("RF", rf[allowed]), ("direct", direct[direct.worst >= plan])]:
+            for margin in (0, 5, 7, 10, 15):
+                ok = pool[pool.tons >= plan * (100 + margin) / 100]
+                best = ok.sort_values(["cost_est", *KEY]).drop_duplicates(CTX)
+                # Відсутність рішення зберігаємо навіть за дуже високого порога.
+                best = grid[CTX].drop_duplicates().merge(best, on=CTX, how="left")
+                rows.append(best.drop(columns="worst", errors="ignore").assign(
+                    budget=budget, split=split, plan=plan, margin=margin, method=method))
+    result = pd.concat(rows, ignore_index=True)
+    return result
+
+
 def main():
     # Зчитуємо дані без запуску генераторів вихідних репозиторіїв.
     econ = Path(sys.argv[1]).resolve()
@@ -44,37 +81,7 @@ def main():
             grid, test_size=1-budget/100, random_state=split)[0]
         data = raw[np.isin(idx, train.index)]
         assert len(data) == 10 * len(train)
-        # Спільна багатовихідна регресія для обох норм. Масштабування фізичних
-        # показників виконуємо за навчальними даними. Тарифи до ознак не входять.
-        scaler = StandardScaler().fit(data[TARGETS])
-        args = dict(n_estimators=300, random_state=42, n_jobs=8)
-        reg = RandomForestRegressor(**args).fit(data[KEY], scaler.transform(data[TARGETS]))
-        pred = pd.DataFrame(np.maximum(0, scaler.inverse_transform(reg.predict(grid))), columns=TARGETS)
-        del reg
-        rf = grid.assign(cost_est=cost_from_physical(pred), tons=pred.minimum_full_day_tons,
-                         unseen=~grid.index.isin(train.index))
-        # Прямий відбір має доступ лише до тих самих навчальних прогонів.
-        # Вартість і мінімум добового тоннажу усереднюємо за десятьма повторами.
-        direct = data.groupby(KEY, as_index=False).agg(
-            cost_est=("cost_uah", "mean"), tons=("minimum_full_day_tons", "mean"),
-            worst=("minimum_full_day_tons", "min")).assign(unseen=False)
-        rows = []
-        for plan in (4000, 3000):
-            # Для додаткового плану 3000 т перераховуємо мітки за фактичним
-            # мінімумом серед повних діб. Запас застосовуємо лише до регресії.
-            clf = RandomForestClassifier(**args, class_weight="balanced")
-            clf.fit(data[KEY], data.minimum_full_day_tons >= plan)
-            allowed = clf.predict(grid)
-            del clf
-            for method, pool in [("RF", rf[allowed]), ("direct", direct[direct.worst >= plan])]:
-                for margin in (0, 5, 7, 10, 15):
-                    ok = pool[pool.tons >= plan * (100 + margin) / 100]
-                    best = ok.sort_values(["cost_est", *KEY]).drop_duplicates(CTX)
-                    # Відсутність рішення зберігаємо навіть за дуже високого порога.
-                    best = grid[CTX].drop_duplicates().merge(best, on=CTX, how="left")
-                    rows.append(best.drop(columns="worst", errors="ignore").assign(
-                        budget=budget, split=split, plan=plan, margin=margin, method=method))
-        result = pd.concat(rows, ignore_index=True)
+        result = select(data, grid, train, budget, split, cost_from_physical)
         if budget == 100:
             ref = pd.read_csv(folder / "decisions_by_conditions.csv")
             check = result.query("plan == 4000 and margin == 0 and method == 'RF'").copy()

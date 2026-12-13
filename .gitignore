@@ -1,2 +1,3 @@
 results/full_batch/part_*.csv
 __pycache__/
+results/distributions/part_*.csv

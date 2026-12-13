@@ -25,3 +25,5 @@
 [Порівняння добового відбору та вибору на повну партію](results/full_batch/README.md)
 
 [Статистична перевірка витрат і надійності](results/inference/README.md)
+
+[Чутливість до розподілів тривалості операцій](results/distributions/README.md)
