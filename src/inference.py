@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 from scipy.stats import binomtest
-from check_batch import OUT, KEY, prior
+from check_batch import OUT, KEY
 
 DEST = OUT.parent / "inference"
 B = 50000
@@ -26,7 +26,7 @@ def sign(x):
 
 def matrices():
     # Одне перевезення партії ідентифіковано складом, умовами та зерном.
-    from ten_controls import controls
+    from check_batch import controls
     raw = controls()
     assert not raw.duplicated(KEY + ["seed"]).any()
     controls = raw.pivot(index=KEY, columns="seed", values=["cost", "minimum"])

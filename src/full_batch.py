@@ -1,5 +1,6 @@
 """Вибір техніки для суднової партії 10 000 т за методикою третього розділу."""
 import sys
+from check_batch import SRC as INPUTS
 from pathlib import Path
 import pandas as pd
 import numpy as np
@@ -9,7 +10,7 @@ from sklearn.preprocessing import StandardScaler
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "results/full_batch"
-SRC = ROOT / "data/source/experiments"
+SRC = ROOT / "data/source"
 KEY = ["number_of_trucks", "number_of_loaders", "unload_points",
        "external_scale_load", "road_delay_percent"]
 CTX = KEY[3:]
@@ -59,10 +60,10 @@ def main():
     sys.path.insert(0, str(econ))
     from src.static_contract_study import TARGETS, cost_from_physical
     folder = econ / "results/conditions_contract_ml_2026_11_07"
-    raw = pd.read_csv(folder / "physical_runs.csv").rename(
+    raw = pd.read_csv(INPUTS / "physical_runs.csv").rename(
         columns={"trucks": KEY[0], "loaders": KEY[1]})
     raw = raw[raw.phase == "training"].reset_index(drop=True)
-    grid = pd.read_csv(Path(sys.argv[2]) / "data/synthetic/scenario_summary.csv")[KEY]
+    grid = pd.read_csv(INPUTS / "grid.csv")[KEY]
     assert len(grid) == 1836 and not grid.duplicated().any()
     assert len(raw) == 18360 and set(raw.seed) == set(range(1000, 1010))
     assert not raw.duplicated(KEY + ["seed"]).any()

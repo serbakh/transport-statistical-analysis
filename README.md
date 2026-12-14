@@ -20,14 +20,20 @@
 - [Чутливість до розподілів](results/distributions/) стосується моделі повної партії.
 - [Рисунки](results/monograph/) наведено у PNG та SVG.
 
-[Вплив кількості повторів](results/daily_ten/) порівнює архівну добову вибірку з десятьма серіями. [Архів](archive/one_series/) містить попередні розрахунки. Старі рішення потрібні лише для перевірки відтворюваності та аналізу чутливості.
+## Вихідні дані
 
-## Відтворення за збереженими рішеннями
+- [Сітка сценаріїв](data/source/grid.csv) фіксує порядок 1836 поєднань техніки та зовнішніх умов.
+- [Добові прогони](data/source/daily_runs.csv) і [прогони повної партії](data/source/physical_runs.csv) містять по 27 540 записів. Джерела даних і коду наведено в [описі походження](data/source/README.md).
+- [Контроль повної партії](data/source/batch_control.csv) охоплює 446 конфігурацій по 100 повторів.
+- [Добова перевірка запасу](results/reserve/runs.csv) охоплює 50 конфігурацій по 200 повторів.
+- [Контрольні суми](SHA256SUMS) обчислено з перенесеннями рядків LF.
 
-З кореня репозиторію після встановлення requirements.txt виконати
+## Відтворення
+
+Виконуйте команди з кореня репозиторію. Для аналізу збережених рішень достатньо наявних таблиць і залежностей з requirements.txt.
 
 ```sh
-python src/daily_match.py
+python -m pip install -r requirements.txt
 python src/compare_batch.py
 python src/verify_equal.py
 python src/descriptive_statistics.py
@@ -37,21 +43,4 @@ python src/plot_descriptive.py
 python src/plot_monograph.py
 ```
 
-Для повторного навчання добової моделі перед цими командами запустити `python src/ten_series.py`. За зміни рекомендацій може знадобитися контроль нових конфігурацій за [інструкцією](results/daily_ten/). [Модель партії](results/full_batch/) уже навчали на десяти серіях.
-
-## Первинні та архівні матеріали
-
-| Серія | Зміст |
-|---|---|
-| [daily_series](data/source/experiments/daily_series/) | 15 серій по 1836 сценаріїв, порівняння однієї та десяти навчальних серій |
-| [daily_reserve](data/source/experiments/daily_reserve/) | Перевірка добових рекомендацій за запасу від 0 до 5 % |
-| [method_comparison](data/source/experiments/method_comparison/) | Порівняння регресійних моделей і прямого відбору |
-| [repeated_cost](data/source/experiments/repeated_cost/) | 30 вибірок по 75 % сценаріїв, витрати на перевалку 10 000 т |
-| [budget_cost](data/source/experiments/budget_cost/) | Вкладені вибірки обсягом 25, 50 і 75 % |
-| [margin_cost](data/source/experiments/margin_cost/) | Надійність та витрати за запасу 5, 7, 10 і 15 % |
-
-## Походження даних
-
-Перші 33 файли скопійовано без змін із [transport-digital-twin, гілка research/loader-impact, коміт a8554cb](https://github.com/serbakh/transport-digital-twin/tree/a8554cb3bd2822f0ac82e403595dc5eb22410635/experiments). Для оцінювання витрат використано [економічну модель, коміт 40dfd5b](https://github.com/serbakh/transport-economic-optimization/tree/40dfd5b495b2d70c0f96c6b182d1859b9b7992a5). Ще п’ять файлів daily_series, [код експериментів](data/source/src/analysis/), вихідну добову модель та [рисунок про запас](data/source/figures/daily_reserve.png) перенесено з [bcea978](https://github.com/serbakh/transport-digital-twin/tree/bcea978). Розрахунки з однією серією збережено окремо.
-
-Для відтворення архівних експериментів виконуйте команди з описів серій в окремій копії каталогу `data/source`. Скрипти можуть перезаписати вихідні таблиці. Для розрахунків вартості потрібен також код економічної моделі за посиланням вище. Для завантаження збереженого лісу у repeat_daily потрібен scikit-learn 1.9.0, для daily_series використано 1.7.0. Контрольні суми містить [SHA256SUMS](SHA256SUMS).
+Для повторного навчання добової моделі перед аналізом запустіть `python src/daily_match.py`. Скрипт формує також рішення для перевірки запасу від 0 до 5 %. Для повторного навчання на повній партії потрібен [код економічної моделі](results/full_batch/README.md). Окремо наведено [інструкції дослідження чутливості](results/distributions/README.md).

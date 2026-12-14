@@ -25,13 +25,13 @@
 
 ## Відтворення
 
-Для нової генерації потрібні ті самі редакції двох репозиторіїв, що й у [попередньому дослідженні](../full_batch/README.md). Перші чотири команди Python виконують перевірку й генерацію. Скрипти відновлюють розрахунки за збереженими результатами. Для повного перерахунку використовуйте окрему чисту копію проєкту без папки results/distributions. Для аналізу наявних даних після встановлення залежностей достатньо останніх трьох команд.
+Для нової генерації потрібна та сама редакція економічної моделі, що й у [попередньому дослідженні](../full_batch/README.md). Перші чотири команди Python виконують перевірку й генерацію. Скрипти відновлюють розрахунки за збереженими результатами. Для повного перерахунку використовуйте окрему чисту копію проєкту без папки results/distributions. Для аналізу наявних даних після встановлення залежностей достатньо останніх трьох команд.
 
 ```sh
 python -m pip install -r requirements.txt
 python -B src/distribution_sim.py ../transport-economic-optimization train
 python -B src/validate_distributions.py ../transport-economic-optimization
-python -B src/fit_distributions.py ../transport-economic-optimization ../transport-digital-twin
+python -B src/fit_distributions.py ../transport-economic-optimization
 python -B src/distribution_sim.py ../transport-economic-optimization control
 python -B src/report_distributions.py
 python -B src/distribution_intervals.py

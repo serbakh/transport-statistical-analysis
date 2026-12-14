@@ -1,5 +1,6 @@
 """Перевірка незмінності базового симулятора та моментів тривалостей."""
 import sys
+from check_batch import SRC as INPUTS
 from pathlib import Path
 
 import numpy as np
@@ -10,7 +11,7 @@ from distribution_sim import LAWS, KEY, OUT, TARGETS, worker, Stream
 def main():
     econ = Path(sys.argv[1]).resolve()
     sys.path.insert(0, str(econ))
-    ref = pd.read_csv(econ / "results/conditions_contract_ml_2026_11_07/physical_runs.csv")
+    ref = pd.read_csv(INPUTS / "physical_runs.csv")
     # Для кожної пари зовнішніх умов повторюємо рівно один навчальний
     # прогін у базовому режимі через той самий адаптер, що в експерименті.
     sample = ref.query("phase == 'training' and seed == 1000 and trucks == 10 "

@@ -1,7 +1,7 @@
 """Парний аналіз перенесення і повторного навчання для повної партії."""
 import pandas as pd
 import numpy as np
-from check_batch import prior
+from check_batch import controls
 from distribution_sim import OUT, KEY, LAWS
 
 BASE = OUT.parent / "full_batch"
@@ -13,8 +13,7 @@ SCENARIOS = [("uniform", "baseline")] + [(law, test) for law in LAWS
 
 def load_controls():
     # Ті самі 100 зерен для всіх законів та всіх варіантів рішень.
-    u = pd.concat([prior(), pd.read_csv(BASE / "additional_runs.csv"),
-                   pd.read_csv(BASE / "daily_runs.csv")]).drop_duplicates()
+    u = controls()
     u = u.rename(columns={"cost": "cost_uah", "minimum": "minimum_full_day_tons",
                           "hours": "loading_hours"}).assign(law="uniform")
     cols = ["law", *KEY, "seed", "cost_uah", "minimum_full_day_tons", "loading_hours"]

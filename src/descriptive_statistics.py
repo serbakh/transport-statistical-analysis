@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "data/source/experiments"
+SRC = ROOT / "data/source"
 OUT = ROOT / "results/descriptive"
 CONDITIONS = ["external_scale_load", "road_delay_percent"]
 KEY = ["number_of_trucks", "number_of_loaders", "unload_points", *CONDITIONS]
@@ -21,7 +21,7 @@ def read_inputs():
         if sha256((ROOT / path).read_bytes().replace(b"\r\n", b"\n")).hexdigest() != digest:
             raise ValueError(f"Змінився вихідний файл {path}")
 
-    from ten_controls import controls
+    from check_batch import controls
     from check_batch import OUT as batch
     # Опис розкиду між поділами має сенс лише для неповних вибірок.
     choices = pd.read_csv(batch / "daily.csv").query("budget < 100")

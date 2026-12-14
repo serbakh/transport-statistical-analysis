@@ -5,7 +5,7 @@ import random
 import pandas as pd
 import repeat_daily as daily
 
-OUT = Path(__file__).resolve().parents[2] / "experiments/daily_series"
+OUT = Path(__file__).resolve().parents[2] / "."
 TRAIN = list(range(1000, 1010))
 TEST = list(range(10000, 10005))
 KEY = daily.KEY
@@ -15,7 +15,7 @@ def run(seed):
     # Порядок сценаріїв фіксуємо сортуванням. Генератор ініціалізуємо лише
     # на початку серії. Наступний сценарій продовжує потік випадкових чисел.
     # Різні процеси не поділяють стан генератора між собою.
-    grid = pd.read_csv(daily.ROOT / "data/synthetic/scenario_summary.csv")[KEY]
+    grid = pd.read_csv(daily.ROOT / "grid.csv")[KEY]
     assert len(grid) == 1836 and not grid.duplicated().any()
     random.seed(seed)
     rows = []
@@ -37,4 +37,4 @@ if __name__ == "__main__":
     with ProcessPoolExecutor(8, initializer=daily.init_worker) as pool:
         data = pd.DataFrame(row for group in pool.map(run, TRAIN + TEST) for row in group)
     assert len(data) == 27540 and not data.duplicated(["seed", *KEY]).any()
-    data.to_csv(OUT / "runs.csv", index=False)
+    data.to_csv(OUT / "daily_runs.csv", index=False)

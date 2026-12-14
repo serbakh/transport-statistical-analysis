@@ -2,20 +2,21 @@
 import sys
 from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor
-from time import sleep
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "results/full_batch"
-SRC = ROOT / "data/source/experiments"
+SRC = ROOT / "data/source"
 KEY = ["number_of_trucks", "number_of_loaders", "unload_points",
        "external_scale_load", "road_delay_percent"]
 
 
-def prior():
-    return pd.concat([pd.read_csv(SRC / name) for name in
-                      ("repeated_cost/runs.csv", "budget_cost/additional_runs.csv",
-                       "margin_cost/additional_runs.csv")], ignore_index=True)
+def controls():
+    """Рівно 100 контрольних прогонів кожної вибраної конфігурації."""
+    raw = pd.read_csv(SRC / "batch_control.csv", float_precision="round_trip")
+    assert not raw.duplicated(KEY + ["seed"]).any()
+    assert raw.groupby(KEY).size().eq(100).all() and raw.seed.between(81000,81099).all()
+    return raw
 
 
 def assess(key):
@@ -39,36 +40,19 @@ def keys(frame):
 
 
 def main():
+    # Обидва способи використовують спільні прогони. Для відтворення
+    # з нуля потрібен зовнішній симулятор перевалки всієї партії.
     sys.path.insert(0, str(Path(sys.argv[1]).resolve()))
-    old = prior()
-    path = OUT / "additional_runs.csv"
-    done = keys(old)
-    if path.exists():
-        done.update(keys(pd.read_csv(path)))
-    # За наявності готової таблиці повторний запуск можливий без проміжних частин.
-    choices = OUT / "choices.csv"
-    parts = set()
-    with ProcessPoolExecutor(max_workers=6) as pool:
-        while True:
-            files = {choices} if choices.exists() else set(OUT.glob("part_*.csv"))
-            fresh = files - parts
-            if fresh:
-                data = pd.concat([pd.read_csv(f) for f in sorted(fresh)])
-                new = sorted(keys(data) - done)
-                print(len(files), "нових складів", len(new), flush=True)
-                # Пакети зберігаємо окремо, щоб перезапуск не дублював симуляції.
-                for start in range(0, len(new), 12):
-                    batch = new[start:start+12]
-                    rows = [r for block in pool.map(assess, batch) for r in block]
-                    pd.DataFrame(rows, columns=old.columns).to_csv(
-                        path, mode="a", index=False, header=not path.exists())
-                    done.update(batch)
-                parts.update(fresh)
-            if choices.exists() or len(parts) == 91:
-                break
-            sleep(3)
-    if not choices.exists():
-        pd.concat([pd.read_csv(p) for p in sorted(parts)]).to_csv(choices, index=False)
+    needed = keys(pd.read_csv(OUT / "daily.csv")) | keys(pd.read_csv(OUT / "choices.csv"))
+    path = SRC / "batch_control.csv"
+    cols = KEY + ["seed","cost","hours","minimum","first"]
+    done = keys(controls()) if path.exists() else set()
+    todo = sorted(needed - done)
+    with ProcessPoolExecutor(6) as pool:
+        for i in range(0,len(todo),12):
+            rows = [r for block in pool.map(assess, todo[i:i+12]) for r in block]
+            pd.DataFrame(rows,columns=cols).to_csv(path,mode="a",header=not path.exists(),index=False)
+    assert needed <= keys(controls())
 
 
 if __name__ == "__main__":

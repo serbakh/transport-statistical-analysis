@@ -1,5 +1,6 @@
 """Повторне навчання для кожного розподілу за тими самими 30 поділами."""
 import sys
+from check_batch import SRC as INPUTS
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -12,15 +13,15 @@ def main():
     econ = Path(sys.argv[1]).resolve()
     sys.path.insert(0, str(econ))
     from src.static_contract_study import cost_from_physical
-    grid = pd.read_csv(Path(sys.argv[2]) / "data/synthetic/scenario_summary.csv")[KEY]
-    ref = pd.read_csv(econ / "results/conditions_contract_ml_2026_11_07/physical_runs.csv")
+    grid = pd.read_csv(INPUTS / "grid.csv")[KEY]
+    ref = pd.read_csv(INPUTS / "physical_runs.csv")
     ref = ref[ref.phase == "training"].rename(columns={"trucks": KEY[0], "loaders": KEY[1]})
     # Фіксуємо порядок усіх рядків, включно з повторами. Навіть перестановка
     # тих самих спостережень могла б змінити результати випадкового лісу.
     order = pd.MultiIndex.from_frame(ref[KEY + ["seed"]])
     idx = pd.MultiIndex.from_frame(grid).get_indexer(pd.MultiIndex.from_frame(ref[KEY]))
     assert idx.min() >= 0
-    for law in sys.argv[3:] or LAWS:
+    for law in sys.argv[2:] or LAWS:
         assert law in LAWS
         raw = pd.read_csv(OUT / "training.csv", nrows=18360 if law == LAWS[0] else None)
         raw = raw[raw.law == law].set_index(KEY + ["seed"]).loc[order].reset_index()

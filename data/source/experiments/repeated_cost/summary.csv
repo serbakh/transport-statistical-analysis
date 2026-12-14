@@ -1,3 +1,0 @@
-plan,cases,same,unseen,cheaper,dearer,direct,RF,saving,hours_direct,hours_RF,failures_direct,failures_RF,first_direct,first_RF,saving_pct
-3000,360,260,94,87,13,608839.140223,602067.102644,6772.037580,72.145122,72.197996,0,0,0,0,1.112287
-4000,360,249,86,101,10,591958.591935,586674.208850,5284.383085,54.210795,54.279976,0,0,0,0,0.892695

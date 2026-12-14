@@ -2,6 +2,7 @@
 import math
 import random
 import sys
+from check_batch import SRC as INPUTS
 from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 from pathlib import Path
@@ -82,7 +83,7 @@ def main():
     econ = Path(sys.argv[1]).resolve()
     sys.path.insert(0, str(econ))
     OUT.mkdir(exist_ok=True, parents=True)
-    base = pd.read_csv(econ / "results/conditions_contract_ml_2026_11_07/physical_runs.csv")
+    base = pd.read_csv(INPUTS / "physical_runs.csv")
     base = base[base.phase == "training"].rename(columns={"trucks": KEY[0], "loaders": KEY[1]})
     # Порядок відтворює навчальну таблицю третього розділу.
     path = OUT / "training.csv"

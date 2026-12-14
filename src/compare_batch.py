@@ -1,13 +1,13 @@
 """Парне зіставлення двох постановок задачі на спільних контрольних прогонах."""
 import pandas as pd
-from check_batch import KEY, OUT, prior
+from check_batch import KEY, OUT
 
 GROUP = ["budget", "plan", "margin", "method"]
 PAIR = GROUP + ["split", *KEY[3:]]
 
 
 def main():
-    from ten_controls import controls
+    from check_batch import controls
     raw = controls()
     assert not raw.duplicated(KEY + ["seed"]).any()
     assert raw.groupby(KEY).size().eq(100).all() and raw.seed.between(81000, 81099).all()
