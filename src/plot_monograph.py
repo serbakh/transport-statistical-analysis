@@ -179,6 +179,42 @@ def distributions():
     save(fig, "05_distributions")
 
 
+def cost_risk():
+    """Зіставляємо витрати й надійність за однакової добової норми."""
+    data = pd.read_csv(ROOT / "full_batch/summary.csv")
+    # Беремо лише економічний відбір RF для всієї партії. У стовпці
+    # daily наведено інший спосіб відбору, який тут не порівнюємо.
+    data = data.query("plan == 4000 and method == 'RF'")
+    fig, axes = plt.subplots(2, 1, sharex=True, figsize=(17/2.54, 14/2.54),
+                             layout="constrained")
+    styles = [(BLUE, "o", "-"), (RED, "s", "--"),
+              ("#207455", "^", "-."), ("#553875", "D", ":")]
+    for budget, (color, marker, line) in zip([25, 50, 75, 100], styles):
+        rows = data[data.budget == budget].set_index("margin").sort_index()
+        assert rows.index.tolist() == MARGIN
+        # Повна таблиця дає 12 рекомендацій, неповні вибірки дають
+        # 30 поділів по 12 рекомендацій. У чисельнику рахуємо рішення,
+        # для яких хоча б один зі 100 прогонів виявив порушення норми.
+        assert rows.n.eq(12 if budget == 100 else 360).all()
+        risk = 100 * rows.risk_batch / rows.n
+        for ax, y in zip(axes, [rows.batch / 1000, risk]):
+            ax.plot(rows.index, y, color=color, ls=line, marker=marker,
+                    ms=5, lw=1.6, label=f"{budget} %")
+    for ax, title in zip(axes, ["Середні витрати на партію, тис. грн",
+                                "Частка рішень із порушенням добової норми, %"]):
+        ax.set_title(title, loc="left")
+        ax.grid(axis="y", color="#d8d8d8", lw=.6)
+        ax.set_axisbelow(True)
+        ax.set_xticks(MARGIN)
+        ax.yaxis.set_major_formatter(ticker.FuncFormatter(
+            lambda x, _: f"{x:g}".replace(".", ",")))
+    axes[0].legend(ncol=4, loc="lower center", bbox_to_anchor=(.5, 1.14),
+                   frameon=False, title="Частка доступних сценаріїв")
+    axes[1].set_xlabel("Запас продуктивності, %")
+    axes[1].set_ylim(-.5, 9)
+    save(fig, "06_cost_risk")
+
+
 if __name__ == "__main__":
     base = pd.read_csv(ROOT / "full_batch/within_batch.csv")
     assert len(base) == 40 and not base.duplicated(["plan","budget","margin"]).any()
@@ -188,3 +224,4 @@ if __name__ == "__main__":
     intervals(base)
     reliability(base)
     distributions()
+    cost_risk()

@@ -26,8 +26,8 @@ def sign(x):
 
 def matrices():
     # Одне перевезення партії ідентифіковано складом, умовами та зерном.
-    raw = pd.concat([prior(), pd.read_csv(OUT / "additional_runs.csv"),
-                     pd.read_csv(OUT / "daily_runs.csv")]).drop_duplicates()
+    from ten_controls import controls
+    raw = controls()
     assert not raw.duplicated(KEY + ["seed"]).any()
     controls = raw.pivot(index=KEY, columns="seed", values=["cost", "minimum"])
     assert controls.notna().all().all() and controls.shape[1] == 200

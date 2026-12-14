@@ -53,7 +53,7 @@ if __name__ == "__main__":
     tasks = [(100, 0)] + [(b, s) for s in range(42, 72) for b in (25, 50, 75)]
     with ProcessPoolExecutor(7, initializer=prepare) as pool:
         all_rows = pd.concat(pool.map(choose, tasks), ignore_index=True)
-    old = pd.read_csv(OUT / "daily.csv")
+    old = pd.read_csv(NEW.parents[1] / "archive/one_series/full_batch/daily.csv")
     check = all_rows.query("sample == 'archive'").merge(old, on=PAIR+KEY[:3], validate="1:1")
     print("Збіг архівних рішень", len(check), flush=True)
     assert len(check) == len(old) == 21840

@@ -7,8 +7,8 @@ PAIR = GROUP + ["split", *KEY[3:]]
 
 
 def main():
-    raw = pd.concat([prior(), pd.read_csv(OUT / "additional_runs.csv"),
-                     pd.read_csv(OUT / "daily_runs.csv")], ignore_index=True).drop_duplicates()
+    from ten_controls import controls
+    raw = controls()
     assert not raw.duplicated(KEY + ["seed"]).any()
     assert raw.groupby(KEY).size().eq(100).all() and raw.seed.between(81000, 81099).all()
     # Обидва підходи перевіряємо за реально доставленим у моделі тоннажем.

@@ -10,7 +10,7 @@ from inference import holm, sign, B
 def main():
     raw = controls()
     matrix = raw.pivot(index=KEY, columns="seed", values="cost")
-    old = pd.read_csv(OUT / "paired.csv")
+    old = pd.read_csv(NEW.parents[1] / "archive/one_series/full_batch/paired.csv")
     data = pd.read_csv(NEW / "choices.csv").merge(old, on=PAIR, validate="1:1")
     assert len(data) == 21840
     data["config"] = data[KEY[:3]].astype(str).agg("_".join, axis=1)

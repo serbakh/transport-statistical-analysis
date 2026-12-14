@@ -18,32 +18,17 @@ def read_inputs():
     """Перевіряємо копії та відокремлюємо контрольні прогони від рішень."""
     for line in (ROOT / "SHA256SUMS").read_text().splitlines():
         digest, path = line.split("  ", 1)
-        if sha256((ROOT / path).read_bytes()).hexdigest() != digest:
+        if sha256((ROOT / path).read_bytes().replace(b"\r\n", b"\n")).hexdigest() != digest:
             raise ValueError(f"Змінився вихідний файл {path}")
 
-    # Кожна наступна серія містить тільки нові прогони. Добове моделювання
-    # має інший горизонт часу, тому його результати сюди не включаємо.
-    runs = pd.concat([pd.read_csv(SRC / path) for path in (
-        "repeated_cost/runs.csv", "budget_cost/additional_runs.csv",
-        "margin_cost/additional_runs.csv")], ignore_index=True)
-    assert len(runs) == 38200 and not runs.isna().any().any()
-    assert not runs.duplicated(KEY + ["seed"]).any()
-    assert runs.seed.between(81000, 81099).all()
-    assert runs.groupby(KEY).size().eq(100).all()
-
-    # Таблиця margin_cost вже охоплює 25 і 50 % за запасу 5 %.
-    # Додаємо лише 75 %, інакше частина рішень потрапить у розрахунок двічі.
-    def combine(name):
-        margins = pd.read_csv(SRC / "margin_cost" / name)
-        budgets = pd.read_csv(SRC / "budget_cost" / name)
-        extra = budgets[budgets.budget == 75].assign(margin=5)
-        return pd.concat([margins, extra], ignore_index=True)
-
-    choices = combine("choices.csv")
-    assert len(choices) == 12960 and not choices.isna().any().any()
-    assert not choices.duplicated(SPLIT + CONDITIONS + ["method"]).any()
-    assert choices.groupby(SPLIT + ["method"]).size().eq(12).all()
-    return runs, choices, combine("by_split.csv")
+    from ten_controls import controls
+    from check_batch import OUT as batch
+    # Опис розкиду між поділами має сенс лише для неповних вибірок.
+    choices = pd.read_csv(batch / "daily.csv").query("budget < 100")
+    reference = pd.read_csv(batch / "by_split.csv").query("budget < 100")
+    assert len(choices) == 21600 and not choices.duplicated(SPLIT + CONDITIONS + ["method"]).any()
+    runs = controls().merge(choices[KEY].drop_duplicates(), on=KEY, validate="m:1")
+    return runs, choices, reference
 
 
 def describe(frame, keys, metrics):
@@ -94,12 +79,11 @@ def main():
         failures=("failures", "sum"), risk=("risk", "sum")).reset_index()
     assert split.groupby(GROUP + ["method"]).size().eq(30).all()
     # Контроль розрахунків за первинними підсумками, округленими до 6 знаків.
-    for method in ["RF", "direct"]:
-        check = split[split.method == method].merge(reference, on=SPLIT, validate="1:1")
-        assert len(check) == len(reference) == 540
-        for field in ["cost", "hours", "failures", "risk"]:
-            col = method if field == "cost" else f"{field}_{method}"
-            np.testing.assert_allclose(check[field], check[col], atol=0.000001, rtol=0)
+    check = split.merge(reference, on=SPLIT + ["method"], validate="1:1")
+    assert len(check) == len(reference) == 1800
+    for field, col in zip(["cost","hours","failures","risk"],
+                          ["daily","hours_daily","failures_daily","risk_daily"]):
+        np.testing.assert_allclose(check[field], check[col], atol=0.000001, rtol=0)
 
     # Різницю обчислюємо для пар одного поділу до розрахунку квантилів.
     # Додатний знак відповідає меншим витратам за рекомендацією RF.
@@ -112,7 +96,7 @@ def main():
          "between_splits")
     save(describe(paired, GROUP, ["saving"]), "savings")
     save(describe(cases, GROUP + ["method"], ["cost", "hours"]), "between_decisions")
-    print("Перевірено 38 200 прогонів та 1 080 підсумків за поділами.")
+    print(len(runs), len(split))
 
 
 if __name__ == "__main__":
