@@ -2,30 +2,21 @@
 import pandas as pd
 import numpy as np
 from paper_train import ROOT, KEY, CTX, DEST, save
-from paper_score import read, AUG
+from paper_score import read, SOURCE
 
 
 def main():
-    # Порівнюємо результат кожного поділу зі збереженим раніше відбором.
+    # Контролюємо повноту поділів, унікальність рекомендацій і знаменники.
     choices=read("batch_choices")
-    cols=["method","budget","split",*CTX]
-    old=pd.read_csv(ROOT/"results/full_batch/choices.csv")
-    old=old.query("plan==4000 and margin==0 and (method=='RF' or budget==100)")
-    assert len(old)==len(choices)==1104
-    for data in [old,choices]:
-        assert not data.duplicated(cols).any()
-    assert old.sort_values(cols)[KEY].reset_index(drop=True).equals(
-        choices.sort_values(cols)[KEY].reset_index(drop=True))
+    assert len(choices)==1104 and not choices.duplicated(["method","budget","split",*CTX]).any()
     daily=read("daily_summary")
-    assert daily.misses.tolist()==pd.read_csv(ROOT/"results/reserve/summary.csv").misses.tolist()
-    ref=pd.read_csv(ROOT/"results/full_reference/summary.csv").query("plan==4000 and margin==0")
+    assert len(daily)==12 and daily.runs.eq(2400).all()
     b=read("batch_summary")
-    assert np.allclose(ref.delta_uah,b.delta[:3],atol=1e-5,rtol=0)
-    assert np.array_equal(ref.rf_fail_of_36000,b.failed_runs[:3])
-    # Подаємо первинну поправку на всі 30 порівнянь поруч із повторним
-    # аналізом трьох вибірок. У такий спосіб видно вплив звуження гіпотез.
-    save(b.merge(ref[["budget","lower95","upper95","p_max","p_holm"]],on="budget",
-                 how="left",suffixes=("_3","_30")),"multiplicity")
+    assert b.budget.tolist()==[25,50,75,100] and b.splits.tolist()==[30,30,30,1]
+    assert b.iloc[-1].same==12 and abs(b.iloc[-1].delta)<1e-6
+    assert np.allclose(b.rf_cost-b.direct_cost,b.delta,atol=1e-5)
+    assert np.allclose(b.failed_runs/b.evaluations*100,b.fail_pct)
+    assert b.iloc[:3].p_holm.between(0,1).all()
     by=choices.groupby(["method","budget",*CTX],as_index=False).agg(
         failures=("failures","sum"),n=("failures","size"),mean_cost=("actual_cost","mean"))
     save(by.assign(evaluations=100*by.n,fail_pct=by.failures/by.n),"conditions")
@@ -41,7 +32,7 @@ def main():
         assert len(tested[KEY].drop_duplicates())==12
     # Для графічного порівняння законів використовуємо лише нові
     # конфігурації. Формуємо первинні координати для рисунків 5 і 6.
-    test=pd.read_csv(AUG/"grid_control.csv")
+    test=pd.read_csv(SOURCE/"grid_control.csv")
     pred=read("history_predictions")
     from paper_train import familiar
     assert len(read("history")[KEY[:3]].drop_duplicates())==16

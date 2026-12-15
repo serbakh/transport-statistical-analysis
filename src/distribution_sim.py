@@ -10,7 +10,7 @@ from statistics import NormalDist
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "results/distributions"
+OUT = INPUTS
 LAWS = ("triangular", "lognormal")
 KEY = ["number_of_trucks", "number_of_loaders", "unload_points",
        "external_scale_load", "road_delay_percent"]
@@ -79,43 +79,21 @@ def run(jobs, path):
 
 
 def main():
+    """За потреби відтворюємо дані за допомогою моделі повної партії."""
     import pandas as pd
-    econ = Path(sys.argv[1]).resolve()
-    sys.path.insert(0, str(econ))
-    OUT.mkdir(exist_ok=True, parents=True)
-    base = pd.read_csv(INPUTS / "physical_runs.csv")
-    base = base[base.phase == "training"].rename(columns={"trucks": KEY[0], "loaders": KEY[1]})
-    # Порядок відтворює навчальну таблицю третього розділу.
-    path = OUT / "training.csv"
-    if sys.argv[2] == "train":
-        keys = list(base[KEY].drop_duplicates().itertuples(index=False, name=None))
-        assert len(keys) == 1836
-        seeds = range(1000, 1010)
-    else:
-        path = OUT / "control.csv"
-        # У перенесенні перевіряємо всі початкові склади, у повторному навчанні
-        # додаємо нові. Раз обчислений результат використовуємо для всіх поділів.
-        base_choice = pd.read_csv(OUT.parent / "full_batch/choices.csv")
-        needed = {}
-        for law in LAWS:
-            file = OUT / f"{law}.csv"
-            if file.exists():
-                parts = [file]
-            else:
-                parts = sorted(OUT.glob(f"part_{law}_*.csv"))
-            choice = pd.concat([base_choice] + [pd.read_csv(p) for p in parts])
-            needed[law] = sorted(set(choice[KEY].astype(int).itertuples(index=False, name=None)))
-        seeds = range(81000, 81100)
-    done = set()
-    if path.exists():
-        df = pd.read_csv(path)
-        assert not df.duplicated(["law", *KEY, "seed"]).any()
-        done = set(df.groupby(["law", *KEY]).size().loc[lambda x: x == len(seeds)].index)
-        assert len(done)*len(seeds) == len(df)
-    jobs = [(law, k, seeds) for law in LAWS for k in (keys if sys.argv[2] == "train" else needed[law]) if (law, *k) not in done]
-    print("Сценарії", len(jobs), flush=True)
-    run(jobs, path)
+    sys.path.insert(0, str(Path(sys.argv[1]).resolve()))
+    # Зберігаємо окрему копію. Ключі й початкові значення беремо з джерела.
+    output=Path(sys.argv[2]).resolve()
+    output.mkdir(exist_ok=True,parents=True)
+    for name in ("training","grid_control","history_control"):
+        base=pd.read_csv(INPUTS/(name+".csv"))
+        jobs=[(law,tuple(map(int,key)),list(g.seed)) for (law,*key),g in
+              base.groupby(["law",*KEY],sort=False)]
+        target=output/(name+".csv")
+        if target.exists():
+            raise FileExistsError(target)
+        run(jobs,target)
 
 
-if __name__ == "__main__":
+if __name__=="__main__":
     main()

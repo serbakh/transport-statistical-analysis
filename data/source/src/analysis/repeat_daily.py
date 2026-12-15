@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT.parents[1] / "results/reserve"
+OUT = ROOT
 # Ключ однозначно визначає сценарій. Перші три поля задають ресурси,
 # решта два описують умови роботи. Порядок полів відповідає входам моделі RF
 # і водночас визначає послідовність пріоритетів під час сортування.
@@ -52,7 +52,7 @@ def batch(item):
 if __name__ == "__main__":
     # Початкове значення кожного блоку збережено у відповідному рядку
     # контрольної таблиці. Так відтворюємо прогони без старих рекомендацій.
-    ref = pd.read_csv(OUT / "runs.csv")
+    ref = pd.read_csv(OUT / "daily_control.csv")
     jobs = []
     for key, group in ref.groupby(KEY):
         first = int(group.seed.min())

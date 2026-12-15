@@ -1,1 +1,5 @@
-data/source/** -text
+*.csv -text
+*.png -text
+*.svg text eol=lf
+*.py text eol=lf
+*.md text eol=lf

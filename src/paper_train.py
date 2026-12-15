@@ -1,4 +1,4 @@
-"""Повторне навчання моделей для нової редакції статті. Вихідні CSV не змінюємо."""
+"""Повторне навчання моделей для статті. Вихідні CSV не змінюємо."""
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import pandas as pd
@@ -35,7 +35,7 @@ def daily():
     assert len(runs)==18360 and not runs.duplicated(IDX).any()
     rf = RandomForestRegressor(**PARAMS).fit(runs[KEY],runs.total_tons)
     grid = GRID.assign(forecast=rf.predict(GRID))
-    ctrl = pd.read_csv(ROOT/"results/reserve/runs.csv")
+    ctrl = pd.read_csv(SRC/"daily_control.csv")
     assert not ctrl.duplicated(IDX).any() and len(ctrl)==10000
     rows = []
     for plan in (3000,4000):
@@ -85,7 +85,7 @@ def history():
     # Умовна історія має незмінний логнормальний розподіл. Доповнюємо
     # її лише відсутніми сценаріями за однією з трьох гіпотез щодо часу.
     uniform,_ = physical()
-    laws = pd.read_csv(ROOT/"results/distributions/training.csv")
+    laws = pd.read_csv(SRC/"training.csv")
     def align(law):
         sub = laws[laws.law==law].set_index(IDX)
         return sub.loc[pd.MultiIndex.from_frame(uniform[IDX])].reset_index()

@@ -5,8 +5,7 @@ from paper_train import KEY, CTX, IDX, DEST, ROOT, physical, save, familiar
 from check_batch import controls
 from inference import sign, holm
 
-LAW = ROOT/"results/distributions"
-AUG = ROOT/"results/augmentation"
+SOURCE = ROOT/"data/source"
 
 
 def errors(pred,test):
@@ -127,11 +126,10 @@ def batch():
 
 
 def augment():
-    test=pd.read_csv(AUG/"grid_control.csv")
+    test=pd.read_csv(SOURCE/"grid_control.csv")
     assert len(test)==18360 and set(test.seed)==set(range(82000,82010))
     assert not test.duplicated(IDX).any()
-    ctrl=pivot(pd.concat([pd.read_csv(LAW/"control.csv").query("law=='lognormal'"),
-                          pd.read_csv(AUG/"extra_control.csv")]))
+    ctrl=pivot(pd.read_csv(SOURCE/"history_control.csv"))
     metrics,decisions=[],[]
     for name,f in read("history_predictions").groupby("method"):
         for scope,t in [("all",test),("familiar",test[familiar(test)]),("new",test[~familiar(test)])]:

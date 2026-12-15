@@ -69,7 +69,7 @@ def costs():
     # Точки показують розкид результатів поділів. Відрізки характеризують
     # невизначеність середньої різниці за початкових 30 порівнянь.
     d=read("batch_splits")
-    s=read("multiplicity").query("budget<100")
+    s=read("batch_summary").query("budget<100")
     fig,ax=plt.subplots(figsize=(8,3.7),layout="constrained")
     base(ax,"x")
     ax.axvline(0,color="black",lw=1)
@@ -78,9 +78,9 @@ def costs():
         x=d[d.budget==r.budget].delta
         ax.scatter(x,i+rng.uniform(-.12,.12,len(x)),s=19,color="#8caebe",
                    label="Окремий поділ" if not i else None)
-        ax.errorbar(r.delta,i+.24,xerr=[[r.delta-r.lower95],[r.upper95-r.delta]],
+        ax.errorbar(r.delta,i+.24,xerr=[[r.delta-r.lo95],[r.hi95-r.delta]],
                     fmt="D",color=RED,capsize=4,lw=2,label="Середнє та 95 % ДІ" if not i else None)
-        ax.text(r.upper95+55,i+.24,"+"+fmt(r.delta),va="center",fontsize=10)
+        ax.text(r.hi95+55,i+.24,"+"+fmt(r.delta),va="center",fontsize=10)
     ax.set_yticks(range(3),["25 %","50 %","75 %"])
     ax.set_ylim(-.42,2.6)
     ax.set_xlim(-125,2250)

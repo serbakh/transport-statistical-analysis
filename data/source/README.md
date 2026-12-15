@@ -1,11 +1,11 @@
 # Походження синтетичних даних
 
-Добові серії та код імітації походять із [transport-digital-twin, bcea978](https://github.com/serbakh/transport-digital-twin/tree/bcea978). Для сітки збережено лише п’ять вхідних ознак у вихідному порядку. Відтворення 15 серій у робочій копії перезаписує daily_runs.csv.
+Сценарії у grid.csv однакові для обох моделей. Файли daily_runs.csv і physical_runs.csv містять по 15 серій із 1836 сценаріїв. Для навчання використовуємо серії 1000–1009. Для перевірки точності прогнозів повної партії використовуємо серії 10000–10004.
 
-```sh
-python data/source/src/analysis/generate_daily_series.py
-```
+[Добова модель](https://github.com/serbakh/transport-digital-twin/tree/bcea978) формує daily_runs.csv. Для відтворення в окремій копії запустіть `python data/source/src/analysis/generate_daily_series.py`. Скрипт перезапише таблицю. Команда `python data/source/src/analysis/repeat_daily.py` перевіряє 10 000 прогонів daily_control.csv.
 
-Для відтворення й перевірки 10 000 добових контрольних прогонів за збереженими seed виконайте `python data/source/src/analysis/repeat_daily.py`.
+[Модель повної партії](https://github.com/serbakh/transport-economic-optimization/tree/40dfd5b495b2d70c0f96c6b182d1859b9b7992a5) формує physical_runs.csv. У batch_control.csv збережено по 100 прогонів для 62 різних рекомендацій за відповідних умов роботи. Зерна 81000–81099. Для незалежного звіряння контрольних прогонів доступна команда `python src/check_batch.py ../transport-economic-optimization`. Усі обсяги вантажу наведено в тоннах, тривалість перевалки партії в годинах, витрати у гривнях.
 
-Дані physical_runs.csv та симулятор повної партії взято з [transport-economic-optimization, 40dfd5b](https://github.com/serbakh/transport-economic-optimization/tree/40dfd5b495b2d70c0f96c6b182d1859b9b7992a5). Спільна таблиця batch_control.csv містить унікальні контрольні спостереження за ключем із п’яти параметрів та seed. Для повторної генерації виконайте `python src/check_batch.py ../transport-economic-optimization` в окремій копії без batch_control.csv. Скрипт доповнює відсутні конфігурації за збереженими рекомендаціями.
+Для доповнення історії training.csv містить серії з трикутним і логнормальним розподілами. Рівномірний розподіл відтворює physical_runs.csv. Перевірка прогнозів використовує grid_control.csv із 18 360 логнормальними прогонами (82000–82009). Для перевірки рекомендацій history_control.csv містить 2400 логнормальних прогонів (81000–81099). Повторне використання тієї самої рекомендації не збільшує кількості незалежних прогонів.
+
+Для відтворення трьох масивів зі зміненими розподілами виконайте з кореня репозиторію `python src/distribution_sim.py ../transport-economic-optimization ../sim-output` з відповідною версією моделі та порожньою текою призначення. Для аналізу збережених даних зовнішній репозиторій не потрібен.

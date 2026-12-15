@@ -1,11 +1,8 @@
-"""Контрольні прогони нових конфігурацій з повторним використанням попередніх."""
-import sys
+"""Читання незалежного контролю для перевалки партії."""
 from pathlib import Path
-from concurrent.futures import ProcessPoolExecutor
 import pandas as pd
-
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "results/full_batch"
+
 SRC = ROOT / "data/source"
 KEY = ["number_of_trucks", "number_of_loaders", "unload_points",
        "external_scale_load", "road_delay_percent"]
@@ -35,25 +32,17 @@ def assess(key):
     return rows
 
 
-def keys(frame):
-    return set(frame[KEY].dropna().astype(int).itertuples(index=False, name=None))
-
-
-def main():
-    # Обидва способи використовують спільні прогони. Для відтворення
-    # з нуля потрібен зовнішній симулятор перевалки всієї партії.
-    sys.path.insert(0, str(Path(sys.argv[1]).resolve()))
-    needed = keys(pd.read_csv(OUT / "daily.csv")) | keys(pd.read_csv(OUT / "choices.csv"))
-    path = SRC / "batch_control.csv"
-    cols = KEY + ["seed","cost","hours","minimum","first"]
-    done = keys(controls()) if path.exists() else set()
-    todo = sorted(needed - done)
-    with ProcessPoolExecutor(6) as pool:
-        for i in range(0,len(todo),12):
-            rows = [r for block in pool.map(assess, todo[i:i+12]) for r in block]
-            pd.DataFrame(rows,columns=cols).to_csv(path,mode="a",header=not path.exists(),index=False)
-    assert needed <= keys(controls())
-
-
-if __name__ == "__main__":
-    main()
+if __name__=="__main__":
+    # За наявності зовнішньої моделі повторюємо лише спостереження статті.
+    import sys
+    from concurrent.futures import ProcessPoolExecutor
+    sys.path.insert(0,str(Path(sys.argv[1]).resolve()))
+    ref=controls()
+    keys=ref[KEY].drop_duplicates().itertuples(index=False,name=None)
+    with ProcessPoolExecutor(max_workers=6) as pool:
+        rows=[row for block in pool.map(assess,keys) for row in block]
+    got=pd.DataFrame(rows,columns=ref.columns)
+    order=KEY+["seed"]
+    pd.testing.assert_frame_equal(ref.sort_values(order).reset_index(drop=True),
+        got.sort_values(order).reset_index(drop=True),check_dtype=False,rtol=0,atol=1e-6)
+    print("Перевірено прогонів",len(got))
