@@ -1,0 +1,13 @@
+scope,method,mean_cost,fails,risk,ties
+all,history,651432.472761,1200,12,12
+all,lognormal,578604.054426,0,0,0
+all,triangular,578604.054426,0,0,0
+all,uniform,578604.054426,0,0,0
+familiar,history,578604.054426,0,0,0
+familiar,lognormal,578604.054426,0,0,0
+familiar,triangular,578604.054426,0,0,0
+familiar,uniform,578604.054426,0,0,0
+prefer_known,history,578604.054426,0,0,12
+prefer_known,lognormal,578604.054426,0,0,0
+prefer_known,triangular,578604.054426,0,0,0
+prefer_known,uniform,578604.054426,0,0,0
