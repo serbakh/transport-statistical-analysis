@@ -29,13 +29,13 @@ def read(name):
     return pd.read_csv(DEST/(name+".csv")).rename(columns={"eligible":"eligible_pred"})
 
 
-def pick(f,prefer=False):
+def pick(f,prefer=False,known=familiar):
     # Пропускаємо лише прогнозований клас виконання норми з мінімальним
     # добовим тоннажем не менше 4000 т. Усі ціни стосуються цілої партії.
     ok = f[f.eligible_pred & (f.tons>=4000)].copy()
     pool = ok[(ok.cost-ok.groupby(CTX).cost.transform("min")).abs()<1e-6].copy()
     pool["ties"] = pool.groupby(CTX).cost.transform("size")
-    pool["priority"] = (~familiar(pool)) & prefer
+    pool["priority"] = (~known(pool)) & prefer
     best = pool.sort_values(["priority",*KEY]).drop_duplicates(CTX).sort_values(CTX)
     assert len(best)==12
     return best.drop(columns="priority")

@@ -120,7 +120,7 @@ def generalization():
     # У таблиці точності похибки обчислено за кожним прогоном окремо.
     d=read("scatter")
     fig,axs=plt.subplots(1,2,figsize=(8.3,4.4),sharey=True,layout="constrained")
-    for ax,name,title,c in zip(axs,["history","uniform"],["Лише умовна історія","Після доповнення"],[BLUE,TEAL]):
+    for ax,name,title,c in zip(axs,["history","uniform"],["Історія для 16 складів техніки","Після доповнення"],[BLUE,TEAL]):
         t=d[d.method==name]
         base(ax,"both")
         ax.scatter(t.minimum_full_day_tons,t.tons,s=7,alpha=.38,color=c,edgecolors="none")

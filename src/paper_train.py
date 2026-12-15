@@ -5,7 +5,7 @@ import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.ensemble import RandomForestRegressor
 from check_batch import ROOT, SRC, KEY
-from augmentation_fit import learn, familiar, PARAMS, CTX, RATE, TARGETS
+from augmentation_fit import learn, PARAMS, CTX, RATE, TARGETS
 
 DEST = ROOT / "paper" / "data"
 GRID = pd.read_csv(SRC/"grid.csv")[KEY]
@@ -74,6 +74,13 @@ def fit_split(job):
     return frame.assign(budget=budget,split=split,known=GRID.index.isin(ids))
 
 
+def familiar(df):
+    # До історії входять усі 4 × 2 × 2 поєднання техніки.
+    # Однакове правило діє для навчання, контролю та побудови графіків.
+    return (df[KEY[0]].between(10,13) & df[KEY[1]].isin([2,3])
+            & df[KEY[2]].isin([2,3]))
+
+
 def history():
     # Умовна історія має незмінний логнормальний розподіл. Доповнюємо
     # її лише відсутніми сценаріями за однією з трьох гіпотез щодо часу.
@@ -84,7 +91,7 @@ def history():
         return sub.loc[pd.MultiIndex.from_frame(uniform[IDX])].reset_index()
     log = align("lognormal")
     known = log[familiar(log)]
-    assert len(known)==480
+    assert len(known)==1920 and known.groupby(KEY).size().eq(10).all()
     save(known,"history")
     forecasts = [learn(known,GRID,"history")]
     for law,df in [("uniform",uniform),("triangular",align("triangular")),("lognormal",log)]:

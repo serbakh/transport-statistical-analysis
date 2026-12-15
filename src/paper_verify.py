@@ -43,11 +43,13 @@ def main():
     # конфігурації. Формуємо первинні координати для рисунків 5 і 6.
     test=pd.read_csv(AUG/"grid_control.csv")
     pred=read("history_predictions")
-    from augmentation_fit import familiar
+    from paper_train import familiar
+    assert len(read("history")[KEY[:3]].drop_duplicates())==16
+    assert len(test[familiar(test)])==1920
     new=test[~familiar(test)]
     means=new.groupby(KEY,as_index=False).minimum_full_day_tons.mean()
     points=means.merge(pred[KEY+["method","tons"]],on=KEY,validate="1:m")
-    assert len(points)==1788*4
+    assert len(points)==1644*4
     save(points,"scatter")
     joined=new.merge(pred[KEY+["method","cost"]],on=KEY)
     joined["ae"]=(joined.cost_uah-joined.cost).abs()
