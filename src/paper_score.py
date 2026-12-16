@@ -24,8 +24,8 @@ def errors(pred,test):
     return row
 
 
-def read(name):
-    return pd.read_csv(DEST/(name+".csv")).rename(columns={"eligible":"eligible_pred"})
+def read(name, dest=DEST):
+    return pd.read_csv(dest/(name+".csv")).rename(columns={"eligible":"eligible_pred"})
 
 
 def pick(f,prefer=False,known=familiar):
@@ -50,23 +50,27 @@ def assess(block,ctrl):
     return block.assign(actual_cost=c.mean(1),failures=fail.sum(1)), c, fail
 
 
-def pivot(ctrl):
-    assert not ctrl.duplicated(IDX).any() and set(ctrl.seed)==set(range(81000,81100))
+def pivot(ctrl, first=81000):
+    assert not ctrl.duplicated(IDX).any() and set(ctrl.seed)==set(range(first,first+100))
     return ctrl.pivot(index=KEY,columns="seed",values=["cost_uah","minimum_full_day_tons"])
 
 
-def batch():
+def batch(repeat=False):
+    # Для повторної серії змінюємо лише поділи, контрольні зерна й потік бутстрепу.
+    # Первинні файли залишаються окремими, прямий відбір здійснюємо заново.
+    dest=DEST/"repeat" if repeat else DEST
     train,test = physical()
     # Прямий відбір за всіма десятьма прогонами. Контрольні дані не
     # використовуємо для ранжування альтернатив або перевірки допуску.
     ref = train.groupby(KEY,as_index=False).agg(cost=("cost_uah","mean"),
         tons=("minimum_full_day_tons","mean"),worst=("minimum_full_day_tons","min"))
     ref = pick(ref.assign(eligible_pred=ref.worst>=4000))
-    ctrl = pivot(controls().rename(columns={"cost":"cost_uah","minimum":"minimum_full_day_tons"}))
+    ctrl = pivot(controls(repeat).rename(columns={"cost":"cost_uah","minimum":"minimum_full_day_tons"}),
+                 first=181000 if repeat else 81000)
     base,c0,f0 = assess(ref,ctrl)
     details=[base.assign(method="direct",budget=100,split=0)]
     stats,metrics,changes=[],[],{}
-    forecasts = read("batch_predictions")
+    forecasts = read("batch_predictions",dest)
     masks={}
     for (budget,split),f in forecasts.groupby(["budget","split"]):
         known = set(f.index[f.known]%1836)
@@ -84,16 +88,16 @@ def batch():
         changes.setdefault(budget,[]).append(delta.mean(0))
         stats.append(dict(budget=budget,split=split,cost=c.mean(),delta=delta.mean(),
             same=same.sum(),risk=fail.any(1).sum(),failures=fail.sum()))
-    save(pd.concat(details),"batch_choices")
+    save(pd.concat(details),"batch_choices",dest)
     m = pd.DataFrame(metrics)
-    save(m,"accuracy_splits")
-    save(m.drop(columns="split").groupby(["scope","budget"],as_index=False).mean(),"accuracy")
+    save(m,"accuracy_splits",dest)
+    save(m.drop(columns="split").groupby(["scope","budget"],as_index=False).mean(),"accuracy",dest)
     s = pd.DataFrame(stats)
-    assert len(s)==91
-    save(s,"batch_splits")
+    assert len(s)==(90 if repeat else 91)
+    save(s,"batch_splits",dest)
     # Для скорочених вибірок коригуємо три порівняння. Повна сітка не
     # залежить від поділу, тому подаємо її окремо як описовий результат.
-    rng=np.random.default_rng(20261215)
+    rng=np.random.default_rng(20261216 if repeat else 20261215)
     w,v=[rng.multinomial(n,np.full(n,1/n),size=50000)/n for n in (30,100)]
     rows,boot=[],[]
     for b,g in s.groupby("budget"):
@@ -121,7 +125,7 @@ def batch():
     out.loc[:2,"hi95"]=center+critical*se
     out.loc[:2,"p_max"]=[(1+(mx>=abs(t)).sum())/50001 for t in center/se]
     out.loc[:2,"p_holm"]=holm(out.p_sign.values[:3])
-    save(out,"batch_summary")
+    save(out,"batch_summary",dest)
     print(out.round(5).to_string(index=False))
 
 

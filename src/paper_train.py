@@ -13,9 +13,9 @@ IDX = KEY+["seed"]
 PARAMS["n_jobs"] = 1
 
 
-def save(frame, name):
-    DEST.mkdir(parents=True, exist_ok=True)
-    frame.to_csv(DEST/(name+".csv"),index=False,float_format="%.12g",lineterminator="\n")
+def save(frame, name, dest=DEST):
+    dest.mkdir(parents=True, exist_ok=True)
+    frame.to_csv(dest/(name+".csv"),index=False,float_format="%.12g",lineterminator="\n")
 
 
 def physical():
